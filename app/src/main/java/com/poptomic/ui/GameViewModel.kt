@@ -3,7 +3,8 @@ package com.poptomic.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.poptomic.engine.Board
 import com.poptomic.engine.Engine
@@ -11,6 +12,7 @@ import com.poptomic.engine.GameState
 import com.poptomic.engine.Pos
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 enum class Screen { Setup, Game }
 
@@ -24,7 +26,17 @@ data class GameConfig(
  * Hält den Spielzustand für die Oberfläche und spielt Kettenreaktionen Welle für Welle ab.
  * Während einer Kette sind Eingaben gesperrt.
  */
-class GameViewModel : ViewModel() {
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+
+    val popPlayer = PopPlayer(app)
+
+    var soundOn by mutableStateOf(true)
+        private set
+
+    fun toggleSound() {
+        soundOn = !soundOn
+        popPlayer.enabled = soundOn
+    }
 
     var screen by mutableStateOf(Screen.Setup)
         private set
@@ -93,6 +105,7 @@ class GameViewModel : ViewModel() {
             if (result.waves.isNotEmpty()) delay(PLACE_MS)
             result.waves.forEachIndexed { i, wave ->
                 popping = wave.popped.toSet()
+                playPops(wave.popped, result.afterPlace.width, waveIndex = i)
                 delay(HIGHLIGHT_MS)
                 shownBoard = wave.board
                 popping = emptySet()
@@ -103,6 +116,26 @@ class GameViewModel : ViewModel() {
             lastChain = result.poppedCount
             animating = false
         }
+    }
+
+    /** Ein Pop pro platzendem Feld, über 0–50 ms gestreut, damit es prasselt statt knallt. */
+    private fun playPops(popped: List<Pos>, width: Int, waveIndex: Int) {
+        val pitch = (1f + waveIndex * 0.03f).coerceAtMost(1.4f)
+        val chosen = if (popped.size <= MAX_POPS_PER_WAVE) popped else popped.shuffled().take(MAX_POPS_PER_WAVE)
+        viewModelScope.launch {
+            val offsets = chosen.map { Random.nextLong(0, 50) }.sorted()
+            var elapsed = 0L
+            chosen.forEachIndexed { k, pos ->
+                delay(offsets[k] - elapsed)
+                elapsed = offsets[k]
+                val pan = if (width > 1) pos.x / (width - 1f) * 2f - 1f else 0f
+                popPlayer.pop(pan, pitch)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        popPlayer.release()
     }
 
     fun undo() {
@@ -131,5 +164,6 @@ class GameViewModel : ViewModel() {
         const val WAVE_MS = 220L
         const val WAVE_SPEEDUP_MS = 15L
         const val MIN_WAVE_MS = 60L
+        const val MAX_POPS_PER_WAVE = 8
     }
 }

@@ -5,6 +5,11 @@ on:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      print_screenshots:
+        description: "Vorschaubilder zusätzlich ins Log schreiben"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -21,8 +26,8 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Tests der Spiellogik
-        run: ./gradlew testDebugUnitTest
+      - name: Tests und Vorschaubilder
+        run: ./gradlew recordPaparazziDebug
 
       - name: Debug-APK bauen
         run: ./gradlew assembleDebug
@@ -32,6 +37,23 @@ jobs:
         with:
           name: poptomic-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Vorschaubilder hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: vorschaubilder
+          path: app/src/test/snapshots/images/
+
+      - name: Vorschaubilder ins Log
+        if: ${{ inputs.print_screenshots }}
+        run: |
+          for f in app/src/test/snapshots/images/*.png; do
+            ffmpeg -loglevel error -y -i "$f" -vf scale=540:-1 -q:v 4 /tmp/shot.jpg
+            echo "BEGIN_SHOT $(basename "$f")"
+            base64 -w0 /tmp/shot.jpg
+            echo
+            echo "END_SHOT"
+          done
 
       - name: Testberichte hochladen
         if: always()

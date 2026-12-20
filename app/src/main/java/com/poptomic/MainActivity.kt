@@ -28,7 +28,10 @@ class MainActivity : ComponentActivity() {
                             config = vm.config,
                             onConfigChange = vm::updateConfig,
                             onStart = vm::startGame,
-                            modifier = Modifier.padding(padding),
+                            soundOn = vm.soundOn,
+                            onToggleSound = vm::toggleSound,
+                            onPop = { pan -> vm.popPlayer.pop(pan) },
+                            contentPadding = padding,
                         )
                         Screen.Game -> GameScreen(vm, Modifier.padding(padding))
                     }

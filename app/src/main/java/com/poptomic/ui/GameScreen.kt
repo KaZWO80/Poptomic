@@ -268,7 +268,7 @@ private fun CinemaButton(text: String, onClick: () -> Unit, enabled: Boolean, mo
         shape = RoundedCornerShape(50),
         border = BorderStroke(2.dp, if (enabled) CinemaColors.Gold else CinemaColors.Gold.copy(alpha = 0.3f)),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Black.copy(alpha = 0.4f),
+            containerColor = CinemaColors.CurtainDark.copy(alpha = 0.85f),
             contentColor = CinemaColors.GoldLight,
             disabledContainerColor = Color.Black.copy(alpha = 0.25f),
             disabledContentColor = CinemaColors.GoldLight.copy(alpha = 0.35f),

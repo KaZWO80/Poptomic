@@ -35,6 +35,10 @@ Seit Phase 2 (Teil 1):
 - Menü im Kino-Popcorn-Stil: Vorhang, Logo-Plakette, gestreifte Tüten, goldene Lichtspuren
 - Jeder Tipp im Menü – auch auf Knöpfe oder daneben – lässt ein Korn aufpoppen, das unten auf einen Haufen fällt
 - Ton im Menü an- und abschaltbar
+- Spielfeld halbtransparent im Kino-Stil; für jedes platzende Feld poppt ein Popcorn mit Rand
+  in der Spielerfarbe auf und fällt auf den Haufen hinter dem Spielfeld
+- Spielende: Popcorn-Tüten mit der Anzahl geplatzter Felder je Spieler
+- Navigationstasten sind ausgeblendet und erscheinen nach Hochwischen vom unteren Rand
 - Vorschaubilder des Menüs: `./gradlew recordPaparazziDebug` → `app/src/test/snapshots/images/`
 
 ## Bauen

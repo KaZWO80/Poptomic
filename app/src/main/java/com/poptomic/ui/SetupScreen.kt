@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -153,136 +154,121 @@ private fun MenuContent(
     onToggleSound: () -> Unit,
     contentPadding: PaddingValues,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(1f))
-            Surface(
-                color = Color.Black.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, CinemaColors.Gold.copy(alpha = 0.6f)),
-                modifier = Modifier.clickable(onClick = onToggleSound),
-            ) {
-                Text(
-                    if (soundOn) "Ton an" else "Ton aus",
-                    color = CinemaColors.GoldLight,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                )
-            }
-        }
-
-        LogoBadge()
-
-        Text(
-            "Tippe irgendwo hin – es poppt!",
-            color = Color.White.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Surface(
-            color = PopColors.Cream.copy(alpha = 0.95f),
-            shape = RoundedCornerShape(24.dp),
-            border = BorderStroke(2.dp, CinemaColors.Gold),
-            shadowElevation = 10.dp,
-            modifier = Modifier.fillMaxWidth(),
+    Box(Modifier.fillMaxSize().padding(contentPadding)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionTitle("Spielfeld")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    for (p in PRESETS) {
-                        val selected = p.width == config.width && p.height == config.height
-                        val onClick = { onConfigChange(config.copy(width = p.width, height = p.height)) }
-                        val label = "${p.label}\n${p.width}×${p.height}"
-                        val padding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-                        val buttonModifier = Modifier.weight(1f)
-                        if (selected) {
-                            Button(
-                                onClick = onClick,
-                                modifier = buttonModifier,
-                                contentPadding = padding,
-                                colors = ButtonDefaults.buttonColors(containerColor = CinemaColors.StripeRed),
-                            ) { Text(label, textAlign = TextAlign.Center) }
-                        } else {
-                            OutlinedButton(
-                                onClick = onClick,
-                                modifier = buttonModifier,
-                                contentPadding = padding,
-                                border = BorderStroke(1.5.dp, CinemaColors.StripeRed),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = CinemaColors.StripeRedDark),
-                            ) { Text(label, textAlign = TextAlign.Center) }
+            LogoBadge(Modifier.padding(top = 8.dp))
+
+            Text(
+                "Ecke 2 · Rand 3 · Innen 4 Körner – dann poppt's!\nTippe irgendwo hin und probier es aus.",
+                color = Color.White.copy(alpha = 0.88f),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+
+            Surface(
+                color = PopColors.Cream.copy(alpha = 0.95f),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(2.dp, CinemaColors.Gold),
+                shadowElevation = 10.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        for (p in PRESETS) {
+                            val selected = p.width == config.width && p.height == config.height
+                            val onClick = { onConfigChange(config.copy(width = p.width, height = p.height)) }
+                            val label = "${p.label} ${p.width}×${p.height}"
+                            val padding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)
+                            val buttonModifier = Modifier.weight(1f)
+                            if (selected) {
+                                Button(
+                                    onClick = onClick,
+                                    modifier = buttonModifier,
+                                    contentPadding = padding,
+                                    colors = ButtonDefaults.buttonColors(containerColor = CinemaColors.StripeRed),
+                                ) { Text(label, textAlign = TextAlign.Center, fontSize = 13.sp, maxLines = 1) }
+                            } else {
+                                OutlinedButton(
+                                    onClick = onClick,
+                                    modifier = buttonModifier,
+                                    contentPadding = padding,
+                                    border = BorderStroke(1.5.dp, CinemaColors.StripeRed),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CinemaColors.StripeRedDark),
+                                ) { Text(label, textAlign = TextAlign.Center, fontSize = 13.sp, maxLines = 1) }
+                            }
+                        }
+                    }
+
+                    SizeSlider("Breite", config.width, Board.MIN_SIZE, Board.MAX_WIDTH) {
+                        onConfigChange(config.copy(width = it))
+                    }
+                    SizeSlider("Höhe", config.height, Board.MIN_SIZE, Board.MAX_HEIGHT) {
+                        onConfigChange(config.copy(height = it))
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for (player in 0..1) {
+                            OutlinedTextField(
+                                value = config.names[player],
+                                onValueChange = { name ->
+                                    val names = config.names.toMutableList().also { it[player] = name.take(16) }
+                                    onConfigChange(config.copy(names = names))
+                                },
+                                label = { Text("Spieler ${player + 1}") },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    color = PopColors.player(player),
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = PopColors.player(player),
+                                    focusedLabelColor = PopColors.player(player),
+                                    unfocusedBorderColor = PopColors.player(player).copy(alpha = 0.5f),
+                                ),
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
-
-                SizeSlider("Breite", config.width, Board.MIN_SIZE, Board.MAX_WIDTH) {
-                    onConfigChange(config.copy(width = it))
-                }
-                SizeSlider("Höhe", config.height, Board.MIN_SIZE, Board.MAX_HEIGHT) {
-                    onConfigChange(config.copy(height = it))
-                }
-
-                SectionTitle("Spieler")
-                for (player in 0..1) {
-                    OutlinedTextField(
-                        value = config.names[player],
-                        onValueChange = { name ->
-                            val names = config.names.toMutableList().also { it[player] = name.take(16) }
-                            onConfigChange(config.copy(names = names))
-                        },
-                        label = { Text("Spieler ${player + 1}") },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = PopColors.player(player),
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = PopColors.player(player),
-                            focusedLabelColor = PopColors.player(player),
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                Text(
-                    "Ecken platzen bei 2, Randfelder bei 3, innere Felder bei 4 Körnern. " +
-                        "Gelegt wird nur in leere oder eigene Felder. Wer keine Felder mehr hat, ist raus.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PopColors.Ink.copy(alpha = 0.7f),
-                )
             }
+
+            Button(
+                onClick = onStart,
+                modifier = Modifier.fillMaxWidth().height(60.dp),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(3.dp, CinemaColors.Gold),
+                colors = ButtonDefaults.buttonColors(containerColor = CinemaColors.StripeRed, contentColor = Color.White),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
+            ) {
+                Text("Los geht's!", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+
+            Spacer(Modifier.height(40.dp))
         }
 
-        Button(
-            onClick = onStart,
-            modifier = Modifier.fillMaxWidth().height(62.dp),
+        Surface(
+            color = Color.Black.copy(alpha = 0.35f),
             shape = RoundedCornerShape(50),
-            border = BorderStroke(3.dp, CinemaColors.Gold),
-            colors = ButtonDefaults.buttonColors(containerColor = CinemaColors.StripeRed, contentColor = Color.White),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
+            border = BorderStroke(1.dp, CinemaColors.Gold.copy(alpha = 0.6f)),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp)
+                .clickable(onClick = onToggleSound),
         ) {
-            Text("Los geht's!", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (soundOn) "Ton an" else "Ton aus",
+                color = CinemaColors.GoldLight,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            )
         }
-
-        // Platz, damit man über den Popcorn-Haufen hinaus scrollen kann
-        Spacer(Modifier.height(120.dp))
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = CinemaColors.StripeRedDark,
-    )
 }
 
 /** Schriftzug „Poptomic“ auf einer runden Kino-Plakette. */
@@ -292,10 +278,10 @@ fun LogoBadge(modifier: Modifier = Modifier) {
     val logoStyle = TextStyle(
         fontFamily = FontFamily.Cursive,
         fontWeight = FontWeight.Bold,
-        fontSize = 66.sp,
+        fontSize = 62.sp,
     )
-    Box(modifier.fillMaxWidth().height(190.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(168.dp)) {
+    Box(modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(150.dp)) {
             drawBadge(center, size.minDimension / 2f * 0.9f)
         }
         Box(Modifier.rotate(-6f), contentAlignment = Alignment.Center) {
@@ -314,11 +300,15 @@ fun LogoBadge(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SizeSlider(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$label: ", style = MaterialTheme.typography.bodyLarge)
-            Text("$value", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp))
+        Text(
+            "$value",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = CinemaColors.StripeRedDark,
+            modifier = Modifier.width(28.dp),
+        )
         Slider(
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt().coerceIn(min, max)) },
@@ -330,6 +320,7 @@ private fun SizeSlider(label: String, value: Int, min: Int, max: Int, onChange: 
                 activeTickColor = Color.White,
                 inactiveTrackColor = CinemaColors.StripeRed.copy(alpha = 0.2f),
             ),
+            modifier = Modifier.weight(1f),
         )
     }
 }

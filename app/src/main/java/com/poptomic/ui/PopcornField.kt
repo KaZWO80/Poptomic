@@ -190,6 +190,6 @@ class PopcornField(private val random: Random = Random.Default) {
         const val POP_TIME = 0.14f
         const val MAX_FLYING = 60
         const val MAX_SETTLED = 1500
-        const val MAX_PILE_FRACTION = 0.42f
+        const val MAX_PILE_FRACTION = 0.32f
     }
 }

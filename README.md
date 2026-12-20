@@ -28,14 +28,21 @@ So entstehen Kettenreaktionen. Wer keine Felder mehr hat, ist raus.
 - Kettenreaktionen laufen Welle für Welle ab, platzende Felder leuchten kurz auf
 - 2 Spieler an einem Gerät, Rückgängig, Revanche
 
-Popcorn-Sound, Animationen der fliegenden Körner und Haptik folgen in Phase 2.
+Seit Phase 2 (Teil 1):
+
+- Popcorn-Ton (`app/src/main/res/raw/pop.ogg`) bei jedem platzenden Feld, mit wechselnder Tonhöhe,
+  Lautstärke und Stereo-Position; in langen Ketten prasselt es
+- Menü im Kino-Popcorn-Stil: Vorhang, Logo-Plakette, gestreifte Tüten, goldene Lichtspuren
+- Jeder Tipp im Menü – auch auf Knöpfe oder daneben – lässt ein Korn aufpoppen, das unten auf einen Haufen fällt
+- Ton im Menü an- und abschaltbar
+- Vorschaubilder des Menüs: `./gradlew recordPaparazziDebug` → `app/src/test/snapshots/images/`
 
 ## Bauen
 
 Voraussetzungen: Android Studio (Ladybug oder neuer) oder JDK 17 mit Android SDK 35.
 
 ```bash
-./gradlew testDebugUnitTest   # Tests der Spiellogik
+./gradlew testDebugUnitTest   # Tests der Spiellogik und Vorschaubilder
 ./gradlew assembleDebug       # APK unter app/build/outputs/apk/debug/
 ```
 

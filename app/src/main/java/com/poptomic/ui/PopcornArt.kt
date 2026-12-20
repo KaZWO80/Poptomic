@@ -162,11 +162,19 @@ fun DrawScope.drawKernel(
     rotation: Float = 0f,
     puff: Float = 1f,
     alpha: Float = 1f,
+    outline: Color? = null,
 ) {
     if (alpha <= 0f) return
     if (puff < 0.25f) {
         // noch geschlossenes Maiskorn
         val r = radius * 0.32f
+        if (outline != null) {
+            drawOval(
+                outline.copy(alpha = alpha),
+                topLeft = center - Offset(r * 0.8f + r * 0.3f, r * 1.3f),
+                size = Size(r * 2.2f, r * 2.6f),
+            )
+        }
         drawOval(
             CinemaColors.PopShade.copy(alpha = alpha),
             topLeft = center - Offset(r * 0.8f, r),
@@ -183,6 +191,17 @@ fun DrawScope.drawKernel(
     withTransform({ rotate(rotation, center) }) {
         val l = shape.lobes
         val n = l.size / 4
+        // Umriss in Spielerfarbe
+        if (outline != null) {
+            val ow = 0.13f * s
+            for (i in 0 until n) {
+                drawCircle(
+                    outline.copy(alpha = alpha),
+                    l[i * 4 + 2] * s + ow,
+                    Offset(center.x + l[i * 4] * s + 0.03f * s, center.y + l[i * 4 + 1] * s + 0.045f * s),
+                )
+            }
+        }
         // Schatten
         for (i in 0 until n) {
             drawCircle(
@@ -222,7 +241,15 @@ fun DrawScope.drawKernel(
 // ---------------------------------------------------------------- Tüten
 
 /** Rot-weiß gestreifte Popcorn-Tüte, gefüllt mit einem Häufchen Popcorn. [bottom] = Mitte der Unterkante. */
-fun DrawScope.drawBucket(bottom: Offset, width: Float, height: Float, tilt: Float, seed: Int) {
+fun DrawScope.drawBucket(
+    bottom: Offset,
+    width: Float,
+    height: Float,
+    tilt: Float,
+    seed: Int,
+    outline: Color? = null,
+    kernels: Int = 16,
+) {
     rotate(tilt, bottom) {
         val topW = width
         val botW = width * 0.74f
@@ -237,11 +264,17 @@ fun DrawScope.drawBucket(bottom: Offset, width: Float, height: Float, tilt: Floa
         // Popcorn-Häufchen oben
         val rnd = Random(seed)
         val kr = width * 0.13f
-        repeat(16) { i ->
+        repeat(kernels) { i ->
             val fx = (rnd.nextFloat() - 0.5f) * topW * 0.95f
             val bump = (1f - (2f * fx / topW) * (2f * fx / topW)) * height * 0.32f
             val fy = top - rnd.nextFloat() * bump
-            drawKernel(Offset(bottom.x + fx, fy), kr * (0.85f + rnd.nextFloat() * 0.3f), KernelShape(seed * 100 + i), rnd.nextFloat() * 360f)
+            drawKernel(
+                Offset(bottom.x + fx, fy),
+                kr * (0.85f + rnd.nextFloat() * 0.3f),
+                KernelShape(seed * 100 + i),
+                rnd.nextFloat() * 360f,
+                outline = outline,
+            )
         }
         clipPath(body) {
             drawRect(CinemaColors.StripeWhite, Offset(bottom.x - topW / 2, top), Size(topW, height))
@@ -282,7 +315,13 @@ fun DrawScope.drawBucket(bottom: Offset, width: Float, height: Float, tilt: Floa
         // ein paar Körner vor dem Rand
         repeat(4) { i ->
             val fx = (rnd.nextFloat() - 0.5f) * topW * 0.8f
-            drawKernel(Offset(bottom.x + fx, top - kr * 0.2f), kr, KernelShape(seed * 100 + 50 + i), rnd.nextFloat() * 360f)
+            drawKernel(
+                Offset(bottom.x + fx, top - kr * 0.2f),
+                kr,
+                KernelShape(seed * 100 + 50 + i),
+                rnd.nextFloat() * 360f,
+                outline = outline,
+            )
         }
     }
 }

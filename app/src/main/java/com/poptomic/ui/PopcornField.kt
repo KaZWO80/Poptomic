@@ -3,6 +3,7 @@ package com.poptomic.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,6 +32,7 @@ class PopcornField(private val random: Random = Random.Default) {
         val spin: Float,
         val radius: Float,
         val shape: KernelShape,
+        val outline: Color?,
     ) {
         var age = 0f
         var fading = false
@@ -65,8 +67,8 @@ class PopcornField(private val random: Random = Random.Default) {
         pile = if (w >= 1f && h >= 1f) ImageBitmap(w.roundToInt(), h.roundToInt()) else null
     }
 
-    /** Ein neues Korn poppt an [at] auf. */
-    fun spawn(at: Offset) {
+    /** Ein neues Korn poppt an [at] auf; [outline] = Randfarbe, z. B. die Spielerfarbe. */
+    fun spawn(at: Offset, outline: Color? = null, sizeScale: Float = 1f) {
         if (width <= 0f) return
         val d = density
         flying += Kernel(
@@ -76,8 +78,9 @@ class PopcornField(private val random: Random = Random.Default) {
             vy = -(220f + random.nextFloat() * 260f) * d,
             rotation = random.nextFloat() * 360f,
             spin = (random.nextFloat() - 0.5f) * 540f,
-            radius = (13f + random.nextFloat() * 6f) * d,
+            radius = (13f + random.nextFloat() * 6f) * d * sizeScale,
             shape = KernelShape(seedCounter++ * 7919 + random.nextInt(1000)),
+            outline = outline,
         )
         if (flying.size > MAX_FLYING) flying.removeAt(0)
     }
@@ -161,7 +164,7 @@ class PopcornField(private val random: Random = Random.Default) {
         settledCount++
         val image = pile ?: return
         pileScope.draw(Density(density), LayoutDirection.Ltr, Canvas(image), Size(width, height)) {
-            drawKernel(Offset(k.x, k.y), k.radius, k.shape, k.rotation)
+            drawKernel(Offset(k.x, k.y), k.radius, k.shape, k.rotation, outline = k.outline)
         }
     }
 
@@ -174,21 +177,24 @@ class PopcornField(private val random: Random = Random.Default) {
                 // kleiner Lichtblitz beim Aufpoppen
                 drawSparkle(Offset(k.x, k.y), k.radius * 0.5f, 1f - k.age / POP_TIME)
             }
-            drawKernel(Offset(k.x, k.y), k.radius, k.shape, k.rotation, puff, k.alpha)
+            drawKernel(Offset(k.x, k.y), k.radius, k.shape, k.rotation, puff, k.alpha, k.outline)
         }
     }
 
     /** Füllt den Haufen sofort mit [count] Körnern, z. B. für Vorschaubilder. */
-    fun prefill(count: Int) {
+    fun prefill(count: Int, outlines: List<Color?> = listOf(null)) {
         repeat(count) {
-            spawn(Offset(random.nextFloat() * width, height * (0.2f + random.nextFloat() * 0.4f)))
+            spawn(
+                Offset(random.nextFloat() * width, height * (0.2f + random.nextFloat() * 0.4f)),
+                outlines[random.nextInt(outlines.size)],
+            )
             repeat(200) { step(1f / 60f) }
         }
     }
 
     companion object {
         const val POP_TIME = 0.14f
-        const val MAX_FLYING = 60
+        const val MAX_FLYING = 120
         const val MAX_SETTLED = 1500
         const val MAX_PILE_FRACTION = 0.32f
     }

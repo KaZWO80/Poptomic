@@ -11,10 +11,15 @@ import com.poptomic.engine.Engine
 import com.poptomic.engine.GameState
 import com.poptomic.engine.Pos
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 enum class Screen { Setup, Game }
+
+/** Diese Felder von [player] platzen gerade: für jedes erscheint ein Popcorn. */
+data class PopEvent(val player: Int, val cells: List<Pos>)
 
 data class GameConfig(
     val width: Int = 6,
@@ -66,7 +71,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var lastChain by mutableStateOf(0)
         private set
 
-    private val history = ArrayDeque<GameState>()
+    /** Wie viele Felder jeder Spieler in dieser Partie zum Platzen gebracht hat (= Popcorn in seiner Tüte). */
+    var popsByPlayer by mutableStateOf(listOf(0, 0))
+        private set
+
+    /** Zählt hoch bei jeder neuen Partie, damit der Popcorn-Haufen neu beginnt. */
+    var gameId by mutableStateOf(0)
+        private set
+
+    private val _popEvents = MutableSharedFlow<PopEvent>(extraBufferCapacity = 64)
+    val popEvents: SharedFlow<PopEvent> = _popEvents
+
+    private data class Snapshot(val state: GameState, val pops: List<Int>)
+
+    private val history = ArrayDeque<Snapshot>()
 
     var canUndo by mutableStateOf(false)
         private set
@@ -96,7 +114,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun tap(pos: Pos) {
         if (animating || !state.canPlace(pos)) return
         val result = Engine.play(state, pos)
-        history.addLast(state)
+        history.addLast(Snapshot(state, popsByPlayer))
         canUndo = true
         lastPlaced = pos
         animating = true
@@ -106,6 +124,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             result.waves.forEachIndexed { i, wave ->
                 popping = wave.popped.toSet()
                 playPops(wave.popped, result.afterPlace.width, waveIndex = i)
+                _popEvents.tryEmit(PopEvent(result.player, wave.popped))
+                popsByPlayer = popsByPlayer.toMutableList().also { it[result.player] += wave.popped.size }
                 delay(HIGHLIGHT_MS)
                 shownBoard = wave.board
                 popping = emptySet()
@@ -140,7 +160,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun undo() {
         if (animating || history.isEmpty()) return
-        state = history.removeLast()
+        val snapshot = history.removeLast()
+        state = snapshot.state
+        popsByPlayer = snapshot.pops
         shownBoard = state.board
         lastPlaced = null
         lastChain = 0
@@ -156,6 +178,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         lastPlaced = null
         lastChain = 0
         animating = false
+        popsByPlayer = listOf(0, 0)
+        gameId++
     }
 
     private companion object {

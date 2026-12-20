@@ -366,7 +366,7 @@ private fun GameOverOverlay(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.offset(y = (1f - p) * 320.dp),
+                modifier = Modifier.offset(y = 320.dp * (1f - p)),
             ) {
                 for (player in 0 until PLAYER_COUNT) {
                     BucketWithCount(
